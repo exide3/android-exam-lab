@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android Exam Lab — подготовка к экзамену</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="practical.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">A</div><div><b>ANDROID EXAM LAB</b><small>МДК · Разработка мобильных приложений</small></div></div>
+  <div class="side-progress"><div class="between"><span>Твой прогресс</span><b id="progressText">0%</b></div><div class="progress"><i id="progressBar"></i></div><small id="doneText">0 из 50 тем изучено</small></div>
+  <div class="nav-caption">ПРОГРАММА ЭКЗАМЕНА</div>
+  <nav id="topicNav"></nav>
+  <button class="reset-link" id="resetProgress">Сбросить прогресс</button>
+</aside>
+<main>
+<header><button class="icon-btn" id="navToggle" title="Скрыть или показать навигацию">☰</button><div class="crumb">Подготовка <span>/</span> <b id="crumbTitle">Старт</b></div><div class="header-right"><span class="save-state">● Сохранение локально</span></div></header>
+<section class="welcome" id="welcome">
+  <div class="eyebrow">ТВОЙ ПЕРСОНАЛЬНЫЙ ТРЕНАЖЁР</div><h1>Разберись в Android.<br><em>Сдай экзамен уверенно.</em></h1>
+  <p>50 экзаменационных тем из твоего документа: теория, тесты, сопоставление понятий и короткие упражнения. Отдельно есть практический тренажёр, где ты шаг за шагом напишешь приложение для ухода за растениями.</p>
+  <div class="welcome-actions"><button class="primary" id="startBtn">Начать подготовку <span>→</span></button><span class="muted">Прогресс сохраняется на этом компьютере</span></div>
+  <div class="stats"><div><b>50</b><span>тем экзамена</span></div><div><b>2–4</b><span>вопроса по теме</span></div><div><b>3</b><span>этапа проверки</span></div></div>
+  <div class="note"><b>Как заниматься</b><span>Не пытайся зубрить определения. Сначала пойми, какую проблему решает технология, затем закрепи её на вопросах и коде. Можно свободно переходить между темами — ничего не блокирует движение вперёд.</span></div>
+  <h2>Практическое задание из экзамена</h2>
+  <p>В конце тренажёра есть отдельный маршрут по приложению для ухода за домашними растениями: список, редактирование, SQLite, Service, уведомления, Intent и резервная копия JSON.</p>
+  <button class="secondary" id="plantBtn">Открыть практический экзамен →</button>
+</section>
+<section id="lesson" class="hidden">
+ <div class="lesson-top"><div><div class="eyebrow" id="topicNumber">ТЕМА 01 / 50</div><h1 id="topicTitle"></h1><p id="topicLead" class="lead"></p></div><div class="topic-status" id="topicStatus">Не начато</div></div>
+ <div class="tabs"><button class="tab active" data-tab="theory">01 · Теория</button><button class="tab" data-tab="quiz">02 · Тест</button><button class="tab" data-tab="match">03 · Соотнеси</button><button class="tab" data-tab="code">04 · Код</button></div>
+ <div id="tab-theory" class="tab-panel"></div><div id="tab-quiz" class="tab-panel hidden"></div><div id="tab-match" class="tab-panel hidden"></div><div id="tab-code" class="tab-panel hidden"></div>
+ <div class="lesson-footer"><button class="secondary" id="prevBtn">← Предыдущая тема</button><span id="footerCount"></span><button class="primary" id="nextBtn">Следующая тема →</button></div>
+</section>
+<section id="plants" class="hidden"></section>
+</main></div>
+<script src="content.js"></script><script src="app.js"></script><script src="practical.js"></script>
+</body></html>
