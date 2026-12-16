@@ -5,11 +5,11 @@ const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("androidExamProgress") || "{}");
 let current = 0, currentTab = "theory", quizAnswers = {}, matchAnswers = {};
 const save = () => localStorage.setItem("androidExamProgress", JSON.stringify(state));
-// Версия 2: старые ответы были построены из ошибочных фрагментов памятки.
-// Сбрасываем только результаты теста/соотнесения, сохраняя текст кода и чек-лист.
-if(localStorage.getItem("androidQuizVersion")!=="2"){
+// Версия 3: новый банк вопросов проверяет применение, понимание, сравнение и поиск ошибок.
+// Старые ответы теста и отметки разбора очищаются; пользовательский код и практический чек-лист сохраняются.
+if(localStorage.getItem("androidQuizVersion")!=="3"){
  Object.keys(state).forEach(k=>{if(state[k]&&typeof state[k]==="object"){delete state[k].quizAnswers;delete state[k].matchAnswers;delete state[k].match;delete state[k].done;}});
- localStorage.setItem("androidQuizVersion","2");save();
+ localStorage.setItem("androidQuizVersion","3");save();
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function progressCount(){return Object.values(state).filter(x=>x&&x.done).length}
@@ -63,35 +63,28 @@ function renderTheory(t){
  $("tab-theory").innerHTML=html;
 }
 function getQuiz(t){
- const currentTerms=getMatches(t);
- const allTerms=topics.flatMap(topic=>getMatches(topic));
- const uniqueTerms=[...new Map(allTerms.map(x=>[x.term.toLowerCase(),x])).values()];
- const questions=[];
- currentTerms.forEach((item,index)=>{
-   const distractors=currentTerms.filter(x=>x.term.toLowerCase()!==item.term.toLowerCase()).map(x=>x.term);
-   for(let step=0;step<uniqueTerms.length&&distractors.length<3;step++){
-     const candidate=uniqueTerms[(current*5+index*9+step)%uniqueTerms.length];
-     if(candidate.term.toLowerCase()!==item.term.toLowerCase()&&!distractors.some(x=>x.toLowerCase()===candidate.term.toLowerCase()))distractors.push(candidate.term);
-   }
-   const options=shuffle([item.term,...distractors.slice(0,3)]);
-   if(options.length===4)questions.push({q:"Какой термин соответствует описанию: «"+item.def+"»?",a:item.term,opts:options,why:item.term+" — "+item.def});
- });
- return questions;
+ return Array.isArray(examQuestionBank) ? examQuestionBank[current] : [];
 }
-function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function renderQuiz(t){
  const qs=getQuiz(t);
- $("tab-quiz").innerHTML=`<div class="test-summary"><span>Проверка понятий · ${qs.length} вопросов</span><b id="quizScore">0 / ${qs.length}</b></div><p class="muted">Прочитай описание и выбери соответствующий термин. Все варианты относятся к Android; после ответа появится пояснение.</p>`+qs.map((q,i)=>`<div class="question-card" data-q="${i}"><div class="q-meta">ВОПРОС ${i+1} ИЗ ${qs.length}</div><h3>${esc(q.q)}</h3><div class="answers">${q.opts.map(o=>`<button class="answer" data-answer="${esc(o)}">${esc(o)}</button>`).join("")}</div><div class="feedback hidden"></div></div>`).join("");
+ const score=qs.filter((q,i)=>quizAnswers[i]===q.a).length;
+ $("tab-quiz").innerHTML=`<div class="test-summary"><span>Проверка понимания · ${qs.length} разных заданий</span><b id="quizScore">${score} / ${qs.length}</b></div><p class="muted">Здесь проверяется не узнавание определения, а применение идеи, понимание механизма, отличие от похожих решений и умение замечать ошибки. Варианты относятся к разным темам, поэтому читай условие внимательно.</p>`+qs.map((q,i)=>`<div class="question-card" data-q="${i}"><div class="q-meta">${esc(q.type.toUpperCase())} · ЗАДАНИЕ ${i+1} ИЗ ${qs.length}</div><h3>${esc(q.q)}</h3><div class="answers">${q.opts.map(o=>`<button class="answer" data-answer="${esc(o)}">${esc(o)}</button>`).join("")}</div><div class="feedback hidden"></div></div>`).join("");
  $("tab-quiz").querySelectorAll(".question-card").forEach((card,i)=>{
-  const q=qs[i];if(quizAnswers[i]!==undefined){card.querySelectorAll(".answer").forEach(x=>{if(x.dataset.answer===q.a)x.classList.add("correct");if(x.dataset.answer===quizAnswers[i]&&quizAnswers[i]!==q.a)x.classList.add("wrong")});const fb=card.querySelector(".feedback");fb.classList.remove("hidden");fb.textContent=(quizAnswers[i]===q.a?"Верно. ":"Не совсем. Правильный ответ: "+q.a+". ")+q.why;}card.querySelectorAll(".answer").forEach(btn=>btn.onclick=()=>{
-   card.querySelectorAll(".answer").forEach(x=>{x.classList.remove("correct","wrong");x.disabled=false});
-   btn.classList.add(btn.dataset.answer===q.a?"correct":"wrong");
-   card.querySelectorAll(".answer").forEach(x=>{if(x.dataset.answer===q.a)x.classList.add("correct")});
-   const fb=card.querySelector(".feedback");fb.classList.remove("hidden");fb.textContent=(btn.dataset.answer===q.a?"Верно. ":"Не совсем. Правильный ответ: "+q.a+". ")+q.why;
-   quizAnswers[i]=btn.dataset.answer;state[current]={...(state[current]||{}),quizAnswers:{...quizAnswers}};save(); $("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]===x.a).length+" / "+qs.length;checkDone();
+  const q=qs[i];
+  const showFeedback=answer=>{
+   card.querySelectorAll(".answer").forEach(x=>{x.classList.remove("correct","wrong");if(x.dataset.answer===q.a)x.classList.add("correct");if(x.dataset.answer===answer&&answer!==q.a)x.classList.add("wrong")});
+   const fb=card.querySelector(".feedback");fb.classList.remove("hidden");
+   fb.textContent=(answer===q.a?"Верно. ":"Не совсем. Правильный вариант: "+q.a+". ")+q.why;
+  };
+  if(quizAnswers[i]!==undefined)showFeedback(quizAnswers[i]);
+  card.querySelectorAll(".answer").forEach(btn=>btn.onclick=()=>{
+   quizAnswers[i]=btn.dataset.answer;
+   state[current]={...(state[current]||{}),quizAnswers:{...quizAnswers}};save();
+   showFeedback(quizAnswers[i]);
+   $("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]===x.a).length+" / "+qs.length;
+   checkDone();
   });
  });
- $("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]===x.a).length+" / "+qs.length;
 }
 function getMatches(t){
  const terms=(t[4]||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,4);
@@ -274,7 +267,7 @@ function renderCode(t){
  const sample=t[5],required=t[6].split(/[\s,]+/).filter(Boolean);
  $("tab-code").innerHTML=`<div class="code-card"><div class="q-meta">МИНИ-ПРАКТИКА</div><h3>Попробуй написать фрагмент кода</h3><p class="code-task">${esc(t[4])}. Напиши небольшой пример, в котором используются ключевые элементы темы. Можно использовать Kotlin, Java или XML — проверка ищет обязательные названия API и базовую структуру, а не запускает Android-код.</p><textarea id="codeInput" class="code-editor" spellcheck="false" placeholder="// Напиши решение здесь…">${esc(state[current]?.codeText||'')}</textarea><div class="code-actions"><button class="primary" id="checkCode">Проверить код</button><button class="secondary" id="showSample">Показать пример</button><button class="secondary hidden" id="hideSample">Скрыть пример</button></div><div id="codeResult" class="code-result">Проверка анализирует наличие ключевых конструкций. Это учебная проверка, не полноценная компиляция.</div><div id="sampleWrap" class="hidden"><p class="muted">Пример решения — сначала попробуй самостоятельно.</p><pre class="sample">${esc(sample)}</pre></div></div>`;
  $("codeInput").oninput=()=>{state[current]={...(state[current]||{}),codeText:$("codeInput").value};save()};
- $("checkCode").onclick=()=>{const val=$("codeInput").value;const matched=required.filter(w=>val.toLowerCase().includes(w.toLowerCase()));const missing=required.filter(w=>!val.toLowerCase().includes(w.toLowerCase()));const hasStructure=/[{}<>]/.test(val);const needed=Math.min(2,required.length);const ok=matched.length>=needed&&hasStructure&&val.trim().length>20;const box=$("codeResult");box.className="code-result "+(ok?"good":"bad");box.textContent=ok?"Похоже, ключевые элементы на месте (найдено "+matched.length+" из "+required.length+"). Отличная работа! Помни: эта проверка не компилирует код и не проверяет его запуск.": "Пока не хватает ключевых элементов. Найдено "+matched.length+" из требуемых "+needed+". Попробуй добавить: "+missing.slice(0,4).join(", ")+" и проверь структуру кода.";if(ok){state[current]={...(state[current]||{}),code:true};save();checkDone()}};
+ $("checkCode").onclick=()=>{const val=$("codeInput").value;const matched=required.filter(w=>val.toLowerCase().includes(w.toLowerCase()));const missing=required.filter(w=>!val.toLowerCase().includes(w.toLowerCase()));const hasStructure=/[{}<>]/.test(val);const needed=Math.max(2,Math.ceil(required.length*0.6));const ok=matched.length>=needed&&hasStructure&&val.trim().length>20;const box=$("codeResult");box.className="code-result "+(ok?"good":"bad");box.textContent=ok?"Похоже, ключевые элементы на месте (найдено "+matched.length+" из "+required.length+"). Отличная работа! Помни: эта проверка не компилирует код и не проверяет его запуск.": "Пока не хватает ключевых элементов. Найдено "+matched.length+" из требуемых "+needed+". Попробуй добавить: "+missing.slice(0,4).join(", ")+" и проверь структуру кода.";if(ok){state[current]={...(state[current]||{}),code:true};save();checkDone()}};
  $("showSample").onclick=()=>{$("sampleWrap").classList.remove("hidden");$("showSample").classList.add("hidden");$("hideSample").classList.remove("hidden")};
  $("hideSample").onclick=()=>{$("sampleWrap").classList.add("hidden");$("hideSample").classList.add("hidden");$("showSample").classList.remove("hidden")};
 }
