@@ -5,11 +5,11 @@ const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("androidExamProgress") || "{}");
 let current = 0, currentTab = "theory", quizAnswers = {}, matchAnswers = {};
 const save = () => localStorage.setItem("androidExamProgress", JSON.stringify(state));
-// Версия 3: новый банк вопросов проверяет применение, понимание, сравнение и поиск ошибок.
+// Версия 4: добавлены задания на соотнесение и ввод ответов; старые отметки проверки пересчитываются.
 // Старые ответы теста и отметки разбора очищаются; пользовательский код и практический чек-лист сохраняются.
-if(localStorage.getItem("androidQuizVersion")!=="3"){
+if(localStorage.getItem("androidQuizVersion")!=="4"){
  Object.keys(state).forEach(k=>{if(state[k]&&typeof state[k]==="object"){delete state[k].quizAnswers;delete state[k].matchAnswers;delete state[k].match;delete state[k].done;}});
- localStorage.setItem("androidQuizVersion","3");save();
+ localStorage.setItem("androidQuizVersion","4");save();
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function progressCount(){return Object.values(state).filter(x=>x&&x.done).length}
@@ -63,27 +63,58 @@ function renderTheory(t){
  $("tab-theory").innerHTML=html;
 }
 function getQuiz(t){
- return Array.isArray(examQuestionBank) ? examQuestionBank[current] : [];
+ const base=Array.isArray(examQuestionBank)?[...examQuestionBank[current]]:[];
+ const pairs=getMatches(t).filter(x=>x.def&&!x.def.startsWith("В теоретическом описании"));
+ const allPairs=topics.flatMap(topic=>getMatches(topic)).filter(x=>x.def&&!x.def.startsWith("В теоретическом описании"));
+ const pickOptions=(correct,values)=>[...new Set([correct,...values.filter(x=>x!==correct)])].slice(0,4);
+ pairs.slice(0,2).forEach((item,n)=>{
+  const distractors=allPairs.filter(x=>x.term!==item.term);
+  const termOptions=pickOptions(item.term,distractors.map(x=>x.term));
+  const defOptions=pickOptions(item.def,distractors.map(x=>x.def));
+  base.push({type:"Выбор понятия",q:"Какое понятие соответствует определению: «"+item.def+"»",a:item.term,opts:termOptions,why:item.term+" — "+item.def});
+  base.push({type:"Выбор определения",q:"Какое определение точнее всего описывает «"+item.term+"»?",a:item.def,opts:defOptions,why:item.term+" — "+item.def});
+ });
+ pairs.slice(2,3).forEach(item=>{
+  base.push({type:"Заполни пропуск",mode:"fill",q:"Впиши термин или метод по описанию: "+item.def, a:item.term, accepted:[item.term,item.term.replace(/[()]/g,"")],why:"Правильный ответ: "+item.term+". "+item.def});
+ });
+ if(!base.some(q=>q.mode==="fill")&&pairs[0]){
+  const item=pairs[0];
+  base.push({type:"Заполни пропуск",mode:"fill",q:"Впиши понятие по определению: "+item.def,a:item.term,accepted:[item.term,item.term.replace(/[()]/g,"")],why:"Правильный ответ: "+item.term+". "+item.def});
+ }
+ const method=pairs.find(x=>/\(\)$/.test(x.term));
+ if(method){
+  const methodNames=allPairs.filter(x=>/\(\)$/.test(x.term)&&x.term!==method.term).map(x=>x.term);
+  base.push({type:"Выбор метода",q:"Какой метод соответствует описанию: "+method.def,a:method.term,opts:pickOptions(method.term,methodNames),why:"Метод "+method.term+" — "+method.def});
+  base.push({type:"Ввод метода",mode:"fill",q:"Впиши название метода Android: "+method.def, a:method.term,accepted:[method.term,method.term.replace(/[()]/g,"")],why:"Метод "+method.term+" — "+method.def});
+ }
+ return base;
 }
+function normalizeAnswer(value){return String(value||"").trim().toLowerCase().replace(/\s+/g,"").replace(/[();]/g,"");}
+function isCorrectAnswer(q,value){return (q.accepted||[q.a]).some(x=>normalizeAnswer(x)===normalizeAnswer(value));}
 function renderQuiz(t){
  const qs=getQuiz(t);
- const score=qs.filter((q,i)=>quizAnswers[i]===q.a).length;
- $("tab-quiz").innerHTML=`<div class="test-summary"><span>Проверка понимания · ${qs.length} разных заданий</span><b id="quizScore">${score} / ${qs.length}</b></div><p class="muted">Здесь проверяется не узнавание определения, а применение идеи, понимание механизма, отличие от похожих решений и умение замечать ошибки. Варианты относятся к разным темам, поэтому читай условие внимательно.</p>`+qs.map((q,i)=>`<div class="question-card" data-q="${i}"><div class="q-meta">${esc(q.type.toUpperCase())} · ЗАДАНИЕ ${i+1} ИЗ ${qs.length}</div><h3>${esc(q.q)}</h3><div class="answers">${q.opts.map(o=>`<button class="answer" data-answer="${esc(o)}">${esc(o)}</button>`).join("")}</div><div class="feedback hidden"></div></div>`).join("");
+ const score=qs.filter((q,i)=>quizAnswers[i]!==undefined&&isCorrectAnswer(q,quizAnswers[i])).length;
+ $("tab-quiz").innerHTML=`<div class="test-summary"><span>Экзаменационная проверка · ${qs.length} заданий</span><b id="quizScore">${score} / ${qs.length}</b></div><p class="muted">Здесь есть ситуационные вопросы, выбор понятия и определения, распознавание методов Android, а также задания с самостоятельным вводом ответа. После проверки объясняется правильный вариант.</p>`+qs.map((q,i)=>`<div class="question-card" data-q="${i}"><div class="q-meta">${esc(q.type.toUpperCase())} · ЗАДАНИЕ ${i+1} ИЗ ${qs.length}</div><h3>${esc(q.q)}</h3>${q.mode==="fill"?`<div class="fill-answer"><input class="fill-input" type="text" autocomplete="off" spellcheck="false" placeholder="Введи термин или метод…" value="${quizAnswers[i]!==undefined?esc(quizAnswers[i]):""}"><button class="primary fill-check">Проверить</button></div>`:`<div class="answers">${q.opts.map(o=>`<button class="answer" data-answer="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}<div class="feedback hidden"></div></div>`).join("");
  $("tab-quiz").querySelectorAll(".question-card").forEach((card,i)=>{
   const q=qs[i];
   const showFeedback=answer=>{
-   card.querySelectorAll(".answer").forEach(x=>{x.classList.remove("correct","wrong");if(x.dataset.answer===q.a)x.classList.add("correct");if(x.dataset.answer===answer&&answer!==q.a)x.classList.add("wrong")});
+   card.querySelectorAll(".answer").forEach(x=>{x.classList.remove("correct","wrong");if(x.dataset.answer===q.a)x.classList.add("correct");if(x.dataset.answer===answer&&!isCorrectAnswer(q,answer))x.classList.add("wrong")});
    const fb=card.querySelector(".feedback");fb.classList.remove("hidden");
-   fb.textContent=(answer===q.a?"Верно. ":"Не совсем. Правильный вариант: "+q.a+". ")+q.why;
+   fb.textContent=(isCorrectAnswer(q,answer)?"Верно. ":"Не совсем. Правильный ответ: "+q.a+". ")+q.why;
   };
-  if(quizAnswers[i]!==undefined)showFeedback(quizAnswers[i]);
-  card.querySelectorAll(".answer").forEach(btn=>btn.onclick=()=>{
-   quizAnswers[i]=btn.dataset.answer;
-   state[current]={...(state[current]||{}),quizAnswers:{...quizAnswers}};save();
-   showFeedback(quizAnswers[i]);
-   $("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]===x.a).length+" / "+qs.length;
-   checkDone();
-  });
+  if(quizAnswers[i]!==undefined&&q.mode!=="fill")showFeedback(quizAnswers[i]);
+  if(q.mode==="fill"){
+   const input=card.querySelector(".fill-input"),button=card.querySelector(".fill-check");
+   const check=()=>{if(!input.value.trim())return;quizAnswers[i]=input.value.trim();state[current]={...(state[current]||{}),quizAnswers:{...quizAnswers}};save();showFeedback(quizAnswers[i]);$("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]!==undefined&&isCorrectAnswer(x,quizAnswers[n])).length+" / "+qs.length;checkDone()};
+   button.onclick=check;input.onkeydown=e=>{if(e.key==="Enter")check()};
+   if(quizAnswers[i]!==undefined){const fb=card.querySelector(".feedback");fb.classList.remove("hidden");fb.textContent=(isCorrectAnswer(q,quizAnswers[i])?"Верно. ":"Не совсем. Правильный ответ: "+q.a+". ")+q.why;}
+  }else{
+   if(quizAnswers[i]!==undefined)showFeedback(quizAnswers[i]);
+   card.querySelectorAll(".answer").forEach(btn=>btn.onclick=()=>{
+    quizAnswers[i]=btn.dataset.answer;state[current]={...(state[current]||{}),quizAnswers:{...quizAnswers}};save();showFeedback(quizAnswers[i]);
+    $("quizScore").textContent=qs.filter((x,n)=>quizAnswers[n]!==undefined&&isCorrectAnswer(x,quizAnswers[n])).length+" / "+qs.length;checkDone();
+   });
+  }
  });
 }
 function getMatches(t){
@@ -257,11 +288,36 @@ function getMatches(t){
 function renderMatch(t){
  const guide=Array.isArray(studyGuides)?studyGuides[current]:null;
  const pitfalls=guide?.pitfalls||"Сравни назначение компонента с его жизненным циклом и ограничениями Android.";
- const already=!!state[current]?.match;
- $("tab-match").innerHTML='<article class="theory-card"><div class="q-meta">ЭКЗАМЕНАЦИОННЫЕ ЛОВУШКИ</div><h3>Какие ответы могут сбить с толку</h3><p>'+esc(pitfalls)+'</p></article>'+
- '<article class="theory-card"><h3>Алгоритм проверки вариантов</h3><ol><li>Определи, о каком компоненте или механизме идёт речь.</li><li>Сопоставь его назначение с условием вопроса.</li><li>Проверь ограничения: поток выполнения, жизненный цикл, версия Android, разрешения и сохранение данных.</li><li>Отбрось вариант, который верен только частично или описывает другой механизм.</li></ol></article>'+
- '<div class="code-actions"><button class="primary" id="markPitfalls">'+(already?'Разбор отмечен ✓':'Отметить разбор как изученный')+'</button></div>';
- $("markPitfalls").onclick=()=>{state[current]={...(state[current]||{}),match:true};save();$("markPitfalls").textContent="Разбор отмечен ✓";checkDone()};
+ const pairs=getMatches(t).filter(x=>x.def&&!x.def.startsWith("В теоретическом описании"));
+ const saved=state[current]?.matchAnswers||{};
+ const definitions=[...new Set(pairs.map(x=>x.def))];
+ const shift=(current*3)%Math.max(1,definitions.length);
+ const choices=definitions.slice(shift).concat(definitions.slice(0,shift));
+ $("tab-match").innerHTML='<article class="theory-card"><div class="q-meta">СООТНЕСИ ПОНЯТИЕ И ОПРЕДЕЛЕНИЕ</div><h3>Подбери правильное соответствие</h3><p>Для каждого термина выбери его определение. Варианты перемешаны, поэтому ориентируйся на смысл, а не на положение в списке.</p></article>'+
+ pairs.map((item,i)=>'<div class="match-card match-row" data-match="'+i+'"><label><b>'+esc(item.term)+'</b></label><select class="match-select" aria-label="Определение для '+esc(item.term)+'"><option value="">Выбери определение…</option>'+choices.map((def,j)=>'<option value="'+esc(def)+'" '+(saved[item.term]===def?'selected':'')+'>'+esc(def)+'</option>').join("")+'</select><div class="match-feedback muted"></div></div>').join("")+
+ '<div class="code-actions"><button class="primary" id="checkMatches">Проверить соответствия</button><span class="muted" id="matchScore"></span></div>'+
+ '<article class="theory-card"><div class="q-meta">ЭКЗАМЕНАЦИОННЫЕ ЛОВУШКИ</div><h3>Какие ответы могут сбить с толку</h3><p>'+esc(pitfalls)+'</p></article>'+
+ '<article class="theory-card"><h3>Алгоритм проверки вариантов</h3><ol><li>Определи, о каком компоненте или механизме идёт речь.</li><li>Сопоставь назначение с условием вопроса.</li><li>Проверь ограничения: поток выполнения, жизненный цикл, версия Android, разрешения и сохранение данных.</li><li>Отбрось вариант, который верен только частично или описывает другой механизм.</li></ol></article>';
+ $("tab-match").querySelectorAll(".match-select").forEach(select=>select.onchange=()=>{
+  const item=pairs[+select.closest("[data-match]").dataset.match];
+  const answers={...(state[current]?.matchAnswers||{}),[item.term]:select.value};
+  state[current]={...(state[current]||{}),matchAnswers:answers,match:false};save();
+ });
+ $("checkMatches").onclick=()=>{
+  let correct=0;
+  $("tab-match").querySelectorAll(".match-card").forEach((row,i)=>{
+   const item=pairs[i],select=row.querySelector("select"),feedback=row.querySelector(".match-feedback");
+   const ok=select.value===item.def;
+   if(ok)correct++;
+   feedback.textContent=ok?"Верно":"Неверно. Правильное определение: "+item.def;
+   feedback.className="match-feedback "+(ok?"good":"bad");
+  });
+  const passed=correct===pairs.length&&pairs.length>0;
+  state[current]={...(state[current]||{}),match:passed};save();
+  $("matchScore").textContent="Верно: "+correct+" из "+pairs.length+(passed?" · Раздел пройден":" · Исправь ошибки и попробуй ещё раз");
+  checkDone();
+ };
+ if(Object.keys(saved).length===pairs.length&&pairs.length>0)$("checkMatches").click();
 }
 function renderCode(t){
  const sample=t[5],required=t[6].split(/[\s,]+/).filter(Boolean);
@@ -272,7 +328,7 @@ function renderCode(t){
  $("hideSample").onclick=()=>{$("sampleWrap").classList.add("hidden");$("hideSample").classList.add("hidden");$("showSample").classList.remove("hidden")};
 }
 function checkDone(){
- const quiz=getQuiz(topics[current]),score=quiz.filter((q,i)=>quizAnswers[i]===q.a).length;
+ const quiz=getQuiz(topics[current]),score=quiz.filter((q,i)=>quizAnswers[i]!==undefined&&isCorrectAnswer(q,quizAnswers[i])).length;
  if(score>=Math.ceil(quiz.length*0.8)&&state[current]?.match&&state[current]?.code){state[current].done=true;save();$("topicStatus").textContent="Изучено";$("topicStatus").classList.add("done");buildNav()}
 }
 function switchTab(tab){

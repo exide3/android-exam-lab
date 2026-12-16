@@ -23,3 +23,14 @@ main{min-width:0;flex:1}header{height:66px;border-bottom:1px solid var(--line);d
 .practical-nav-item{margin-top:2px;border:1px solid #3b5431;background:#19251b;color:#d9edca;font-weight:700}
 .practical-nav-item .num{color:var(--accent);font-size:13px}
 .practical-nav-item:hover{background:#263a27;border-color:var(--accent)}
+
+/* Дополнительные форматы экзамена */
+.fill-answer{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fill-input{flex:1;min-width:220px;background:#0d151e;border:1px solid #3b4b5e;color:var(--text);border-radius:8px;padding:12px 13px;font:13px Consolas,monospace}
+.fill-input:focus,.match-select:focus{outline:2px solid #789c55;outline-offset:1px}
+.match-row{grid-template-columns:minmax(120px,.55fr) minmax(0,1.45fr);gap:12px}
+.match-row .match-feedback{grid-column:2;font-size:11px;line-height:1.5}
+.match-feedback.good{color:#bde69e}.match-feedback.bad{color:#ffaaa0}
+.match-select{width:100%;min-width:0;background:#101820;border:1px solid var(--line);color:var(--text);padding:11px;border-radius:8px;font:12px/1.5 "DM Sans",sans-serif}
+.match-select option{white-space:normal}
+@media(max-width:800px){.match-row{grid-template-columns:1fr}.match-row .match-feedback{grid-column:1}.fill-input{width:100%;min-width:0}}
