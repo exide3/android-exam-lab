@@ -50,12 +50,17 @@ function openTopic(i){
 }
 function renderTheory(t){
  const [title,theory,analogy,key,task,sample,required]=t;
- $("tab-theory").innerHTML=`
- <article class="theory-card"><div class="q-meta">СУТЬ ТЕМЫ</div><h3>Что это и зачем нужно</h3><p>${esc(theory)}</p></article>
- <article class="theory-card"><div class="analogy"><b>АНАЛОГИЯ ДЛЯ ЗАПОМИНАНИЯ</b><p>${esc(analogy)}</p></div><div class="remember"><b>Главное, что стоит запомнить</b><br>${esc(key)}</div></article>
- <article class="theory-card"><h3>Как объяснить на экзамене</h3><p>Начни с назначения: какую задачу решает эта технология. Затем назови основные элементы и объясни, как они связаны между собой. В конце приведи небольшой пример из приложения для растений. Не ограничивайся названием класса — объясни, почему он нужен и когда его используют.</p></article>
- <div class="info-card"><p><b>Проверка понимания:</b> попробуй своими словами объяснить тему за 30–40 секунд, не подглядывая в текст. Если получается — переходи к заданиям.</p></div>
- <button class="primary" onclick="switchTab('quiz')">Перейти к тесту →</button>`;
+ const guide=Array.isArray(studyGuides)?studyGuides[current]:null;
+ const block=(heading,value)=>value?'<article class="theory-card"><h3>'+heading+'</h3><p>'+esc(value)+'</p></article>':'';
+ let html='<article class="theory-card"><div class="q-meta">ГЛАВНАЯ ИДЕЯ</div><h3>Что это и какую задачу решает</h3><p>'+esc(guide?.core||theory)+'</p></article>';
+ html+=block('Как это работает',guide?.details||theory);
+ html+=block('С чем важно не перепутать',guide?.compare||key);
+ html+=block('Как распознать правильный ответ',guide?.exam);
+ html+='<article class="theory-card"><div class="analogy"><b>АНАЛОГИЯ ДЛЯ ЗАПОМИНАНИЯ</b><p>'+esc(analogy)+'</p></div><div class="remember"><b>Короткая опора для повторения</b><br>'+esc(key)+'</div></article>';
+ html+='<article class="theory-card"><h3>Пример из Android-приложения</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(sample)+'</pre></article>';
+ html+='<div class="info-card"><p><b>Самопроверка без подсказки:</b> объясни назначение, принцип работы, отличие от похожих механизмов и одну типичную ошибку.</p></div>';
+ html+='<button class="primary" onclick="switchTab(\'quiz\')">Перейти к экзаменационным вопросам →</button>';
+ $("tab-theory").innerHTML=html;
 }
 function getQuiz(t){
  const currentTerms=getMatches(t);
@@ -257,10 +262,13 @@ function getMatches(t){
  return terms.map((term,i)=>({term,def:defs[i]||t[1]}));
 }
 function renderMatch(t){
- const m=getMatches(t),base=m.map(x=>x.def),shift=m.length?(current+1)%m.length:0,opts=base.slice(shift).concat(base.slice(0,shift));
- $("tab-match").innerHTML=`<div class="theory-card"><h3>Соедини термин и объяснение</h3><p>Для каждого понятия выбери подходящее описание. Варианты перемешаны.</p>${m.map((x,i)=>`<div class="match-row"><label><b>${esc(x.term)}</b></label><select data-match="${i}" value="${matchAnswers[i]??''}"><option value="">Выбери определение…</option>${opts.map((d,j)=>`<option value="${j}" ${String(matchAnswers[i])===String(j)?'selected':''}>${esc(d.slice(0,105))}${d.length>105?'…':''}</option>`).join("")}</select></div>`).join("")}<div class="code-actions"><button class="primary" id="checkMatch">Проверить соответствия</button><span id="matchResult" class="feedback"></span></div></div>`;
- $("tab-match").querySelectorAll('[data-match]').forEach(sel=>sel.onchange=()=>{matchAnswers[sel.dataset.match]=sel.value;state[current]={...(state[current]||{}),matchAnswers:{...matchAnswers}};save()});
- $("checkMatch").onclick=()=>{let score=0;m.forEach((x,i)=>{const v=$("tab-match").querySelector('[data-match="'+i+'"]').value;if(v!==""&&opts[+v]===x.def)score++});$("matchResult").textContent="Результат: "+score+" из "+m.length+". "+(score===m.length?"Отлично!":"Посмотри на смысл терминов в теории.");if(score===m.length){state[current]={...(state[current]||{}),match:true};save();checkDone()}};
+ const guide=Array.isArray(studyGuides)?studyGuides[current]:null;
+ const pitfalls=guide?.pitfalls||"Сравни назначение компонента с его жизненным циклом и ограничениями Android.";
+ const already=!!state[current]?.match;
+ $("tab-match").innerHTML='<article class="theory-card"><div class="q-meta">ЭКЗАМЕНАЦИОННЫЕ ЛОВУШКИ</div><h3>Какие ответы могут сбить с толку</h3><p>'+esc(pitfalls)+'</p></article>'+
+ '<article class="theory-card"><h3>Алгоритм проверки вариантов</h3><ol><li>Определи, о каком компоненте или механизме идёт речь.</li><li>Сопоставь его назначение с условием вопроса.</li><li>Проверь ограничения: поток выполнения, жизненный цикл, версия Android, разрешения и сохранение данных.</li><li>Отбрось вариант, который верен только частично или описывает другой механизм.</li></ol></article>'+
+ '<div class="code-actions"><button class="primary" id="markPitfalls">'+(already?'Разбор отмечен ✓':'Отметить разбор как изученный')+'</button></div>';
+ $("markPitfalls").onclick=()=>{state[current]={...(state[current]||{}),match:true};save();$("markPitfalls").textContent="Разбор отмечен ✓";checkDone()};
 }
 function renderCode(t){
  const sample=t[5],required=t[6].split(/[\s,]+/).filter(Boolean);
