@@ -51,13 +51,17 @@ function openTopic(i){
 function renderTheory(t){
  const [title,theory,analogy,key,task,sample,required]=t;
  const guide=Array.isArray(studyGuides)?studyGuides[current]:null;
+ const example=Array.isArray(javaExamples)?javaExamples[current]:sample;
+ const visual=Array.isArray(topicVisuals)?topicVisuals[current]:null;
  const block=(heading,value)=>value?'<article class="theory-card"><h3>'+heading+'</h3><p>'+esc(value)+'</p></article>':'';
  let html='<article class="theory-card"><div class="q-meta">ГЛАВНАЯ ИДЕЯ</div><h3>Что это и какую задачу решает</h3><p>'+esc(guide?.core||theory)+'</p></article>';
  html+=block('Как это работает',guide?.details||theory);
  html+=block('С чем важно не перепутать',guide?.compare||key);
  html+=block('Как распознать правильный ответ',guide?.exam);
+ html+=block('По каким материалам готовиться',Array.isArray(topicSources)?topicSources[current]:'');
+ if(visual){const nodes=visual[1].split('|');html+='<article class="theory-card"><div class="q-meta">НАГЛЯДНАЯ СХЕМА</div><h3>'+esc(visual[0])+'</h3><div class="visual-flow">'+nodes.map((node,i)=>'<span>'+esc(node)+'</span>'+(i<nodes.length-1?'<b>→</b>':'')).join('')+'</div></article>';}
  html+='<article class="theory-card"><div class="analogy"><b>АНАЛОГИЯ ДЛЯ ЗАПОМИНАНИЯ</b><p>'+esc(analogy)+'</p></div><div class="remember"><b>Короткая опора для повторения</b><br>'+esc(key)+'</div></article>';
- html+='<article class="theory-card"><h3>Пример из Android-приложения</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(sample)+'</pre></article>';
+ html+='<article class="theory-card"><div class="q-meta">ПРИМЕР НА JAVA / XML / SQL</div><h3>Как это выглядит в коде</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(example)+'</pre><p class="muted">Фрагмент показывает ключевую конструкцию темы. Это учебный пример, а не обязательно целый готовый класс.</p></article>';
  html+='<div class="info-card"><p><b>Самопроверка без подсказки:</b> объясни назначение, принцип работы, отличие от похожих механизмов и одну типичную ошибку.</p></div>';
  html+='<button class="primary" onclick="switchTab(\'quiz\')">Перейти к экзаменационным вопросам →</button>';
  $("tab-theory").innerHTML=html;
