@@ -1,5 +1,5 @@
 // Итоговый тест: 50 вопросов, по одному на каждую официальную тему из PDF.
-const finalExamQuestions = [
+const legacyFinalExamQuestions = [
 ["Какие четыре компонента относятся к основным компонентам Android-приложения?",["Activity, Service, BroadcastReceiver, ContentProvider","Button, TextView, EditText, ImageView","Gradle, XML, APK, SDK","Thread, Handler, Cursor, Adapter"],0,"Четыре базовых компонента приложения: Activity, Service, BroadcastReceiver и ContentProvider. Они решают разные задачи и объявляются в манифесте."],
 ["Для чего нужен AndroidManifest.xml?",["Для хранения всех строк интерфейса","Для объявления компонентов, разрешений и основных сведений о приложении","Для хранения таблиц SQLite","Для описания расположения кнопок"],1,"Манифест сообщает системе Android о компонентах приложения, разрешениях, настройках и точке входа."],
 ["Какой метод Activity обычно вызывается первым при создании её экземпляра?",["onResume()","onStop()","onCreate()","onDestroy()"],2,"onCreate() — начальная точка настройки Activity: здесь обычно загружают разметку и подготавливают элементы."],
@@ -52,6 +52,9 @@ const finalExamQuestions = [
 ["Какой набор этапов наиболее полно описывает разработку приложения?",["Только написать код и сразу опубликовать","Проанализировать требования, спроектировать UI, реализовать логику и данные, протестировать, исправить ошибки и собрать приложение","Сначала удалить манифест, затем создать APK","Только нарисовать интерфейс в XML"],1,"Разработка включает анализ требований, проектирование, реализацию, работу с данными, тестирование/отладку и сборку. Важны удобство, надёжность, производительность и безопасность."]
 ];
 
+// Итоговый тест использует те же предметные вопросы, что и тематические проверки.
+const finalExamQuestions = teacherQuizQuestions.map(q => [q.q, q.opts, q.opts.indexOf(q.a), q.why]);
+
 (function initFinalExam(){
  const nav=document.getElementById("globalNav");
  const main=document.querySelector("main");
@@ -66,7 +69,7 @@ const finalExamQuestions = [
  if(landing){const btn=document.createElement("button");btn.className="secondary";btn.id="finalExamStart";btn.textContent="Пройти итоговый тест · 50 вопросов";landing.appendChild(btn);}
  const footer=document.querySelector(".lesson-footer");
  if(footer){const btn=document.createElement("button");btn.className="secondary final-footer-btn";btn.id="finalExamFooter";btn.textContent="Итоговый тест →";footer.insertBefore(btn,footer.lastElementChild);}
- const stateKey="androidFinalExamV1";
+ const stateKey="androidFinalExamV2";
  let saved={};try{saved=JSON.parse(localStorage.getItem(stateKey)||"{}")}catch(e){saved={}}
  let current=0,submitted=!!saved.submitted,answers=saved.answers||{};
  const $=id=>document.getElementById(id);

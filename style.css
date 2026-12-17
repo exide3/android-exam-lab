@@ -101,3 +101,10 @@ main{min-width:0;flex:1}header{height:66px;border-bottom:1px solid var(--line);d
 /* Источниковый конспект: сначала материал преподавателя, затем пояснения */
 .teacher-source{border-left:3px solid var(--accent);background:#17231f}
 .teacher-source .q-meta{color:var(--accent);font-weight:800}
+
+/* Материалы со слайдов преподавателя */
+.teacher-image-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.teacher-image-grid figure{margin:0;min-width:0}
+.teacher-image-grid img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;background:#f4f6f8;border:1px solid var(--line,#e5e7eb);border-radius:12px}
+.teacher-image-grid figcaption{font-size:.84rem;line-height:1.45;color:var(--muted,#687386);margin-top:8px}
+@media(max-width:600px){.teacher-image-grid{grid-template-columns:1fr}.teacher-image-grid img{max-height:340px}}

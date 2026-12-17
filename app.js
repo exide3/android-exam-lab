@@ -5,11 +5,11 @@ const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("androidExamProgress") || "{}");
 let current = 0, currentTab = "theory", quizAnswers = {}, matchAnswers = {};
 const save = () => localStorage.setItem("androidExamProgress", JSON.stringify(state));
-// Версия 4: добавлены задания на соотнесение и ввод ответов; старые отметки проверки пересчитываются.
-// Старые ответы теста и отметки разбора очищаются; пользовательский код и практический чек-лист сохраняются.
-if(localStorage.getItem("androidQuizVersion")!=="4"){
- Object.keys(state).forEach(k=>{if(state[k]&&typeof state[k]==="object"){delete state[k].quizAnswers;delete state[k].matchAnswers;delete state[k].match;delete state[k].done;}});
- localStorage.setItem("androidQuizVersion","4");save();
+// Версия 5: предметные вопросы теперь привязаны к лекциям. Старые ответы теста пересчитываются,
+// но отметки изученных тем, пользовательский код и практический чек-лист сохраняются.
+if(localStorage.getItem("androidQuizVersion")!=="5"){
+ Object.keys(state).forEach(k=>{if(state[k]&&typeof state[k]==="object"){delete state[k].quizAnswers;delete state[k].matchAnswers;delete state[k].match;}});
+ localStorage.setItem("androidQuizVersion","5");save();
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function progressCount(){return Object.values(state).filter(x=>x&&x.done).length}
@@ -63,6 +63,8 @@ function renderTheory(t){
  html+=block('Как распознать правильный ответ',guide?.exam);
  html+=block('По каким материалам готовиться',Array.isArray(topicSources)?topicSources[current]:'');
  if(visual){const nodes=visual[1].split('|');html+='<article class="theory-card"><div class="q-meta">НАГЛЯДНАЯ СХЕМА</div><h3>'+esc(visual[0])+'</h3><div class="visual-flow">'+nodes.map((node,i)=>'<span>'+esc(node)+'</span>'+(i<nodes.length-1?'<b>→</b>':'')).join('')+'</div></article>';}
+ const images=typeof teacherImages!=="undefined"?(teacherImages[current]||[]):[];
+ if(images.length){html+='<article class="theory-card teacher-images"><div class="q-meta">ИЗОБРАЖЕНИЯ ИЗ ПРЕЗЕНТАЦИЙ ПРЕПОДАВАТЕЛЯ</div><h3>Посмотри на исходные примеры</h3><div class="teacher-image-grid">'+images.map(img=>'<figure><img src="assets/teacher-slides/'+esc(img.file)+'" alt="'+esc(img.caption)+'" loading="lazy"><figcaption>'+esc(img.caption)+'</figcaption></figure>').join('')+'</div></article>';}
  html+='<article class="theory-card"><div class="remember"><b>Кратко для повторения</b><br>'+esc(key)+'</div></article>';
  html+='<article class="theory-card"><div class="q-meta">ПРИМЕР ДЛЯ ЗАКРЕПЛЕНИЯ</div><h3>Как это выглядит в коде</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(example)+'</pre><p class="muted">Это учебный пример, составленный для закрепления темы. Он не выдаётся за дословный листинг из презентации.</p></article>';
  html+='<div class="info-card"><p><b>Самопроверка без подсказки:</b> объясни назначение, принцип работы, отличие от похожих механизмов и одну типичную ошибку.</p></div>';
@@ -70,7 +72,8 @@ function renderTheory(t){
  $("tab-theory").innerHTML=html;
 }
 function getQuiz(t){
- const base=Array.isArray(examQuestionBank)?[...examQuestionBank[current]]:[];
+ const sourceQuestion=typeof teacherQuizQuestions!=="undefined"?teacherQuizQuestions[current]:null;
+ const base=sourceQuestion?[sourceQuestion]:(Array.isArray(examQuestionBank)?[...examQuestionBank[current]]:[]);
  const pairs=getMatches(t).filter(x=>x.def&&!x.def.startsWith("В теоретическом описании"));
  const allPairs=topics.flatMap(topic=>getMatches(topic)).filter(x=>x.def&&!x.def.startsWith("В теоретическом описании"));
  const pickOptions=(correct,values)=>[...new Set([correct,...values.filter(x=>x!==correct)])].slice(0,4);
