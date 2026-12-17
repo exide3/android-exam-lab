@@ -7,9 +7,9 @@ let current = 0, currentTab = "theory", quizAnswers = {}, matchAnswers = {};
 const save = () => localStorage.setItem("androidExamProgress", JSON.stringify(state));
 // Версия 5: предметные вопросы теперь привязаны к лекциям. Старые ответы теста пересчитываются,
 // но отметки изученных тем, пользовательский код и практический чек-лист сохраняются.
-if(localStorage.getItem("androidQuizVersion")!=="5"){
+if(localStorage.getItem("androidQuizVersion")!=="6"){
  Object.keys(state).forEach(k=>{if(state[k]&&typeof state[k]==="object"){delete state[k].quizAnswers;delete state[k].matchAnswers;delete state[k].match;}});
- localStorage.setItem("androidQuizVersion","5");save();
+ localStorage.setItem("androidQuizVersion","6");save();
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function progressCount(){return Object.values(state).filter(x=>x&&x.done).length}
@@ -50,8 +50,9 @@ function openTopic(i){
 }
 function renderTheory(t){
  const [title,theory,analogy,key,task,sample,required]=t;
- const guide=Array.isArray(studyGuides)?studyGuides[current]:null;
- const example=Array.isArray(javaExamples)?javaExamples[current]:sample;
+ const teacherLesson=typeof teacherLessons!=="undefined"?teacherLessons[current]:null;
+ const guide=teacherLesson||(Array.isArray(studyGuides)?studyGuides[current]:null);
+ const example=teacherLesson?.code||(Array.isArray(javaExamples)?javaExamples[current]:sample);
  const visual=Array.isArray(topicVisuals)?topicVisuals[current]:null;
  const block=(heading,value)=>value?'<article class="theory-card"><h3>'+heading+'</h3><p>'+esc(value)+'</p></article>':'';
  const source=Array.isArray(teacherNotes)?teacherNotes[current]:null;
@@ -59,6 +60,7 @@ function renderTheory(t){
  if(source){const label=source.level==="source"?"МАТЕРИАЛ ПРЕПОДАВАТЕЛЯ":source.level==="partial"?"ЧАСТИЧНО ЕСТЬ В МАТЕРИАЛАХ":source.level==="extra"?"ДОПОЛНЕНИЕ · В ЛЕКЦИЯХ НЕ НАЙДЕНО":"ОБОБЩЕНИЕ";html+='<article class="theory-card teacher-source"><div class="q-meta">'+label+'</div><h3>'+esc(source.title)+'</h3><p>'+esc(source.text)+'</p></article>';}
  html+='<article class="theory-card"><div class="q-meta">ГЛАВНАЯ ИДЕЯ</div><h3>Что это и какую задачу решает</h3><p>'+esc(guide?.core||theory)+'</p></article>';
  html+=block('Как это работает',guide?.details||theory);
+ html+=block('Разбор на примере задания',teacherLesson?.task||'');
  html+=block('С чем важно не перепутать',guide?.compare||key);
  html+=block('Как распознать правильный ответ',guide?.exam);
  html+=block('По каким материалам готовиться',Array.isArray(topicSources)?topicSources[current]:'');
@@ -66,7 +68,7 @@ function renderTheory(t){
  const images=typeof teacherImages!=="undefined"?(teacherImages[current]||[]):[];
  if(images.length){html+='<article class="theory-card teacher-images"><div class="q-meta">ИЗОБРАЖЕНИЯ ИЗ ПРЕЗЕНТАЦИЙ ПРЕПОДАВАТЕЛЯ</div><h3>Посмотри на исходные примеры</h3><div class="teacher-image-grid">'+images.map(img=>'<figure><img src="assets/teacher-slides/'+esc(img.file)+'" alt="'+esc(img.caption)+'" loading="lazy"><figcaption>'+esc(img.caption)+'</figcaption></figure>').join('')+'</div></article>';}
  html+='<article class="theory-card"><div class="remember"><b>Кратко для повторения</b><br>'+esc(key)+'</div></article>';
- html+='<article class="theory-card"><div class="q-meta">ПРИМЕР ДЛЯ ЗАКРЕПЛЕНИЯ</div><h3>Как это выглядит в коде</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(example)+'</pre><p class="muted">Это учебный пример, составленный для закрепления темы. Он не выдаётся за дословный листинг из презентации.</p></article>';
+ html+='<article class="theory-card"><div class="q-meta">JAVA / XML · ПРИМЕР ДЛЯ ЗАКРЕПЛЕНИЯ</div><h3>Как это выглядит в коде</h3><pre class="sample">'+esc(example)+'</pre><p class="muted">Пример приведён на Java/XML. Если он не является дословным листингом со слайда, это учебная адаптация по теме лекции.</p></article>';
  html+='<div class="info-card"><p><b>Самопроверка без подсказки:</b> объясни назначение, принцип работы, отличие от похожих механизмов и одну типичную ошибку.</p></div>';
  html+='<button class="primary" onclick="switchTab(\'quiz\')">Перейти к экзаменационным вопросам →</button>';
  $("tab-theory").innerHTML=html;

@@ -69,7 +69,7 @@ const finalExamQuestions = teacherQuizQuestions.map(q => [q.q, q.opts, q.opts.in
  if(landing){const btn=document.createElement("button");btn.className="secondary";btn.id="finalExamStart";btn.textContent="Пройти итоговый тест · 50 вопросов";landing.appendChild(btn);}
  const footer=document.querySelector(".lesson-footer");
  if(footer){const btn=document.createElement("button");btn.className="secondary final-footer-btn";btn.id="finalExamFooter";btn.textContent="Итоговый тест →";footer.insertBefore(btn,footer.lastElementChild);}
- const stateKey="androidFinalExamV2";
+ const stateKey="androidFinalExamV3";
  let saved={};try{saved=JSON.parse(localStorage.getItem(stateKey)||"{}")}catch(e){saved={}}
  let current=0,submitted=!!saved.submitted,answers=saved.answers||{};
  const $=id=>document.getElementById(id);
