@@ -40,7 +40,7 @@ function openTopic(i){
  current=Math.max(0,Math.min(topics.length-1,i));quizAnswers={...(state[current]?.quizAnswers||{})};matchAnswers={...(state[current]?.matchAnswers||{})};currentTab="theory";
  showPage("lesson");const t=topics[current];
  $("crumbTitle").textContent=t[0];$("topicNumber").textContent="ТЕМА "+String(current+1).padStart(2,"0")+" / 50";
- $("topicTitle").textContent=t[0];$("topicLead").textContent="Разберём смысл, практическое применение и то, что важно объяснить преподавателю.";
+ $("topicTitle").textContent=t[0];$("topicLead").textContent="Сначала изучи материал преподавателя и примеры из занятий. Дополнительные пояснения отмечены отдельно.";
  $("topicStatus").textContent=state[current]?.done?"Изучено":"В процессе";$("topicStatus").classList.toggle("done",!!state[current]?.done);
  $("footerCount").textContent=(current+1)+" / 50";
  $("prevBtn").disabled=current===0;$("nextBtn").textContent=current===49?"К завершению →":"Следующая тема →";
@@ -54,14 +54,17 @@ function renderTheory(t){
  const example=Array.isArray(javaExamples)?javaExamples[current]:sample;
  const visual=Array.isArray(topicVisuals)?topicVisuals[current]:null;
  const block=(heading,value)=>value?'<article class="theory-card"><h3>'+heading+'</h3><p>'+esc(value)+'</p></article>':'';
- let html='<article class="theory-card"><div class="q-meta">ГЛАВНАЯ ИДЕЯ</div><h3>Что это и какую задачу решает</h3><p>'+esc(guide?.core||theory)+'</p></article>';
+ const source=Array.isArray(teacherNotes)?teacherNotes[current]:null;
+ let html="";
+ if(source){const label=source.level==="source"?"МАТЕРИАЛ ПРЕПОДАВАТЕЛЯ":source.level==="partial"?"ЧАСТИЧНО ЕСТЬ В МАТЕРИАЛАХ":source.level==="extra"?"ДОПОЛНЕНИЕ · В ЛЕКЦИЯХ НЕ НАЙДЕНО":"ОБОБЩЕНИЕ";html+='<article class="theory-card teacher-source"><div class="q-meta">'+label+'</div><h3>'+esc(source.title)+'</h3><p>'+esc(source.text)+'</p></article>';}
+ html+='<article class="theory-card"><div class="q-meta">ГЛАВНАЯ ИДЕЯ</div><h3>Что это и какую задачу решает</h3><p>'+esc(guide?.core||theory)+'</p></article>';
  html+=block('Как это работает',guide?.details||theory);
  html+=block('С чем важно не перепутать',guide?.compare||key);
  html+=block('Как распознать правильный ответ',guide?.exam);
  html+=block('По каким материалам готовиться',Array.isArray(topicSources)?topicSources[current]:'');
  if(visual){const nodes=visual[1].split('|');html+='<article class="theory-card"><div class="q-meta">НАГЛЯДНАЯ СХЕМА</div><h3>'+esc(visual[0])+'</h3><div class="visual-flow">'+nodes.map((node,i)=>'<span>'+esc(node)+'</span>'+(i<nodes.length-1?'<b>→</b>':'')).join('')+'</div></article>';}
- html+='<article class="theory-card"><div class="analogy"><b>АНАЛОГИЯ ДЛЯ ЗАПОМИНАНИЯ</b><p>'+esc(analogy)+'</p></div><div class="remember"><b>Короткая опора для повторения</b><br>'+esc(key)+'</div></article>';
- html+='<article class="theory-card"><div class="q-meta">ПРИМЕР НА JAVA / XML / SQL</div><h3>Как это выглядит в коде</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(example)+'</pre><p class="muted">Фрагмент показывает ключевую конструкцию темы. Это учебный пример, а не обязательно целый готовый класс.</p></article>';
+ html+='<article class="theory-card"><div class="remember"><b>Кратко для повторения</b><br>'+esc(key)+'</div></article>';
+ html+='<article class="theory-card"><div class="q-meta">ПРИМЕР ДЛЯ ЗАКРЕПЛЕНИЯ</div><h3>Как это выглядит в коде</h3><p>'+esc(task)+'</p><pre class="sample">'+esc(example)+'</pre><p class="muted">Это учебный пример, составленный для закрепления темы. Он не выдаётся за дословный листинг из презентации.</p></article>';
  html+='<div class="info-card"><p><b>Самопроверка без подсказки:</b> объясни назначение, принцип работы, отличие от похожих механизмов и одну типичную ошибку.</p></div>';
  html+='<button class="primary" onclick="switchTab(\'quiz\')">Перейти к экзаменационным вопросам →</button>';
  $("tab-theory").innerHTML=html;

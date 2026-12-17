@@ -97,3 +97,7 @@ main{min-width:0;flex:1}header{height:66px;border-bottom:1px solid var(--line);d
 .visual-flow span{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 13px;background:#1d2b37;border:1px solid #3b5064;border-radius:9px;color:#dce7f1;font-size:12px;line-height:1.45;text-align:center}
 .visual-flow b{color:var(--accent);font-size:16px}
 @media(max-width:600px){.visual-flow{justify-content:flex-start}.visual-flow span{font-size:11px;min-height:36px;padding:8px 10px}}
+
+/* Источниковый конспект: сначала материал преподавателя, затем пояснения */
+.teacher-source{border-left:3px solid var(--accent);background:#17231f}
+.teacher-source .q-meta{color:var(--accent);font-weight:800}
